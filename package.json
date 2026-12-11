@@ -16,10 +16,10 @@
     "check": "npm run lint && npm test"
   },
   "devDependencies": {
-    "@abaplint/cli": "^2.120.120",
+    "@abaplint/cli": "^2.120.135",
     "@abaplint/database-sqlite": "^2.14.35",
-    "@abaplint/runtime": "^2.14.40",
-    "@abaplint/transpiler-cli": "^2.14.40",
+    "@abaplint/runtime": "^2.14.46",
+    "@abaplint/transpiler-cli": "^2.14.46",
     "rimraf": "^6.1.4"
   }
 }
