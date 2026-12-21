@@ -131,7 +131,7 @@ CLASS ltc_execution IMPLEMENTATION.
     inject_gate( point_active = zcl_apg_factory=>activation_status-active
                  gate_active  = zcl_apg_factory=>activation_status-custom_toggle ).
     zcl_apg_injector=>inject_instance( classname = toggle_class
-                                       instance  = NEW ltd_toggle( active = abap_true ) ).
+                                       instance  = NEW ltd_toggle( abap_true ) ).
     DATA messages TYPE zif_apg_handler=>tt_messages.
 
     " ACT
@@ -149,7 +149,7 @@ CLASS ltc_execution IMPLEMENTATION.
     inject_gate( point_active = zcl_apg_factory=>activation_status-active
                  gate_active  = zcl_apg_factory=>activation_status-custom_toggle ).
     zcl_apg_injector=>inject_instance( classname = toggle_class
-                                       instance  = NEW ltd_toggle( active = abap_false ) ).
+                                       instance  = NEW ltd_toggle( abap_false ) ).
     DATA messages TYPE zif_apg_handler=>tt_messages.
 
     " ACT
@@ -167,7 +167,7 @@ CLASS ltc_execution IMPLEMENTATION.
     inject_gate( point_active = zcl_apg_factory=>activation_status-custom_toggle
                  gate_active  = zcl_apg_factory=>activation_status-active ).
     zcl_apg_injector=>inject_instance( classname = toggle_class
-                                       instance  = NEW ltd_toggle( active = abap_false ) ).
+                                       instance  = NEW ltd_toggle( abap_false ) ).
     DATA messages TYPE zif_apg_handler=>tt_messages.
 
     " ACT
