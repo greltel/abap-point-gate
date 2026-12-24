@@ -16,5 +16,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: greltel/abap-mutation-testing@v1
         with:
+          threshold: 80
           exclude: |
             *_sample*
