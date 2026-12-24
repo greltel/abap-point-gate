@@ -80,6 +80,24 @@
      <MSGNR>011</MSGNR>
      <TEXT>Context value &amp;1 is stored but empty</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZAPG</ARBGB>
+     <MSGNR>012</MSGNR>
+     <TEXT>Handler &amp;1 failed at point &amp;2, sequence &amp;3</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZAPG</ARBGB>
+     <MSGNR>013</MSGNR>
+     <TEXT>Handler &amp;1 raised &amp;2: &amp;3&amp;4</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZAPG</ARBGB>
+     <MSGNR>014</MSGNR>
+     <TEXT>No authorization to create point &amp;1</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

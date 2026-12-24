@@ -226,6 +226,8 @@ CLASS ltc_point_factory IMPLEMENTATION.
 
 ENDCLASS.
 
+
+"! @testing BDEF:ZR_APG_Point
 CLASS ltc_gate_validations DEFINITION
   FINAL FOR TESTING
   DURATION SHORT
@@ -264,6 +266,7 @@ CLASS ltc_gate_validations DEFINITION
     METHODS given_non_handler_then_fails FOR TESTING RAISING cx_static_check.
     METHODS given_valid_then_passes      FOR TESTING RAISING cx_static_check.
     METHODS given_failure_marks_element  FOR TESTING RAISING cx_static_check.
+    METHODS given_failure_names_point    FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -288,6 +291,7 @@ CLASS ltc_gate_validations IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD teardown.
+    ROLLBACK ENTITIES.
     cds_environment->clear_doubles( ).
     lcl_point_factory=>inject_class_inspector( VALUE #( ) ).
   ENDMETHOD.
@@ -394,6 +398,175 @@ CLASS ltc_gate_validations IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = reported-gate[ 2 ]-%element-handlerclass
                                         exp = if_abap_behv=>mk-on
                                         msg = `The offending field must be marked so the UI can highlight it` ).
+  ENDMETHOD.
+
+  METHOD given_failure_names_point.
+    " ARRANGE
+    given_gate( space ).
+
+    " ACT
+    when_validated( ).
+
+    " ASSERT - a gate is edited inside the draft of its point
+    cl_abap_unit_assert=>assert_equals( act = reported-gate[ 2 ]-%path-point-pointid
+                                        exp = point_id
+                                        msg = `Without the path to its point the UI cannot place the message` ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+"! @testing BDEF:ZR_APG_Point
+CLASS ltc_point_authorization DEFINITION
+  FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CONSTANTS point_id TYPE zapg_point_id VALUE 'TEST_POINT'.
+
+    CLASS-DATA cds_environment TYPE REF TO if_cds_test_environment.
+
+    DATA cut      TYPE REF TO lhc_point.
+    DATA failed   TYPE RESPONSE FOR FAILED   EARLY zr_apg_point.
+    DATA reported TYPE RESPONSE FOR REPORTED EARLY zr_apg_point.
+
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+    METHODS teardown.
+
+    METHODS given_no_auth_then_no_edit    FOR TESTING.
+    METHODS given_other_point_then_no_edt FOR TESTING.
+    METHODS given_no_auth_then_no_gate    FOR TESTING.
+    METHODS given_no_auth_then_no_create  FOR TESTING.
+    METHODS given_auth_then_create_passes FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltc_point_authorization IMPLEMENTATION.
+
+  METHOD class_setup.
+    cds_environment = cl_cds_test_environment=>create_for_multiple_cds(
+        i_for_entities = VALUE #(
+            ( i_for_entity = 'ZR_APG_POINT'      i_select_base_dependencies = abap_true )
+            ( i_for_entity = 'ZR_APG_GATEHANDLE' i_select_base_dependencies = abap_true ) ) ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    cds_environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    DATA points TYPE STANDARD TABLE OF zapg_point WITH EMPTY KEY.
+
+    points = VALUE #( ( point_id = point_id
+                        active   = zcl_apg_factory=>activation_status-active ) ).
+    cds_environment->clear_doubles( ).
+    cds_environment->insert_test_data( points ).
+
+    lcl_point_factory=>inject_authorization( NEW ltd_authorization( abap_false ) ).
+    CREATE OBJECT cut FOR TESTING.
+  ENDMETHOD.
+
+  METHOD teardown.
+    ROLLBACK ENTITIES.
+    cds_environment->clear_doubles( ).
+    lcl_point_factory=>inject_authorization( VALUE #( ) ).
+  ENDMETHOD.
+
+  METHOD given_no_auth_then_no_edit.
+    " ARRANGE
+    DATA requested TYPE STRUCTURE FOR GLOBAL AUTHORIZATION REQUEST zr_apg_point\\point.
+    DATA result    TYPE STRUCTURE FOR GLOBAL AUTHORIZATION RESULT zr_apg_point\\point.
+    requested-%action-edit = if_abap_behv=>mk-on.
+
+    " ACT
+    cut->get_global_authorizations( EXPORTING requested_authorizations = requested
+                                    CHANGING  result                   = result
+                                              reported                 = reported ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_equals( act = result-%action-edit
+                                        exp = if_abap_behv=>auth-unauthorized
+                                        msg = `Without change authorization nobody may open a draft` ).
+  ENDMETHOD.
+
+  METHOD given_other_point_then_no_edt.
+    " ARRANGE
+    DATA requested TYPE STRUCTURE FOR AUTHORIZATION REQUEST zr_apg_point\\point.
+    DATA keys      TYPE TABLE FOR AUTHORIZATION KEY zr_apg_point\\point.
+    DATA result    TYPE TABLE FOR AUTHORIZATION RESULT zr_apg_point\\point.
+    requested-%action-edit = if_abap_behv=>mk-on.
+    keys = VALUE #( ( pointid = point_id ) ).
+
+    " ACT
+    cut->get_instance_authorizations( EXPORTING keys                     = keys
+                                                requested_authorizations = requested
+                                      CHANGING  result                   = result
+                                                failed                   = failed
+                                                reported                 = reported ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_equals( act = result[ 1 ]-%action-edit
+                                        exp = if_abap_behv=>auth-unauthorized
+                                        msg = `Edit must be refused for a point outside the role of the user` ).
+  ENDMETHOD.
+
+  METHOD given_no_auth_then_no_gate.
+    " ACT - plain EML, so the runtime asks the authorization handlers itself
+    MODIFY ENTITIES OF zr_apg_point
+           ENTITY point
+           CREATE BY \_gates
+           FIELDS ( seqno handlerclass )
+           WITH VALUE #( ( pointid = point_id
+                           %target = VALUE #( ( %cid         = 'GATE'
+                                                seqno        = '001'
+                                                handlerclass = 'ZCL_APG_SAMPLE_EXECUTION' ) ) ) )
+           FAILED failed.
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_not_initial(
+        act = failed
+        msg = `Without change authorization nobody may attach a handler to a point` ).
+  ENDMETHOD.
+
+  METHOD given_no_auth_then_no_create.
+    " ARRANGE
+    DATA entities TYPE TABLE FOR CREATE zr_apg_point\\point.
+    entities = VALUE #( ( %cid    = 'POINT'
+                          pointid = point_id ) ).
+
+    " ACT
+    cut->precheck_create( EXPORTING entities = entities
+                          CHANGING  failed   = failed
+                                    reported = reported ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_equals( act = lines( failed-point )
+                                        exp = 1
+                                        msg = `A point ID outside the role of the user must be refused` ).
+    DATA(message) = CAST zcm_apg_point( reported-point[ 1 ]-%msg ).
+    cl_abap_unit_assert=>assert_equals( act = message->if_t100_message~t100key
+                                        exp = zcm_apg_point=>create_not_authorized
+                                        msg = `The refusal must be explained to the user` ).
+  ENDMETHOD.
+
+  METHOD given_auth_then_create_passes.
+    " ARRANGE
+    DATA entities TYPE TABLE FOR CREATE zr_apg_point\\point.
+    entities = VALUE #( ( %cid    = 'POINT'
+                          pointid = point_id ) ).
+    lcl_point_factory=>inject_authorization( NEW ltd_authorization( abap_true ) ).
+
+    " ACT
+    cut->precheck_create( EXPORTING entities = entities
+                          CHANGING  failed   = failed
+                                    reported = reported ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_initial( act = failed-point
+                                         msg = `A point ID inside the role of the user must pass` ).
   ENDMETHOD.
 
 ENDCLASS.

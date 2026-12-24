@@ -73,7 +73,18 @@ CLASS zcl_apg_injector DEFINITION
     CLASS-METHODS inject_class_inspector
       IMPORTING class_inspector TYPE REF TO zif_apg_class_inspector.
 
-    "! Removes all injected doubles, configurations and inspectors.
+    "! Returns the logger of suppressed failures: the injected one, otherwise
+    "! the Application Log.
+    "! @parameter result | Logger to use
+    CLASS-METHODS get_logger
+      RETURNING VALUE(result) TYPE REF TO zif_apg_logger.
+
+    "! Registers a logger, replacing the Application Log.
+    "! @parameter logger | Logger to use; pass an unbound reference to restore the default
+    CLASS-METHODS inject_logger
+      IMPORTING logger TYPE REF TO zif_apg_logger.
+
+    "! Removes all injected doubles and configurations, the inspector and the logger.
     CLASS-METHODS clear.
 
   PRIVATE SECTION.
@@ -92,20 +103,19 @@ CLASS zcl_apg_injector DEFINITION
     CLASS-DATA mocks                    TYPE ty_mocks.
     CLASS-DATA mock_configurations      TYPE ty_mock_configurations.
     CLASS-DATA class_inspector_override TYPE REF TO zif_apg_class_inspector.
+    CLASS-DATA logger_override          TYPE REF TO zif_apg_logger.
 
+    "! Returns the injected class inspector, otherwise the repository inspector.
     CLASS-METHODS class_inspector
       RETURNING VALUE(result) TYPE REF TO zif_apg_class_inspector.
 
     "! Raises the error that explains why the class cannot serve the interface.
-    "!
-    "! @parameter classname |
-    "! @parameter interface |
-    "! @raising zcx_apg_error |
     CLASS-METHODS check_usable
       IMPORTING classname  TYPE abap_classname
                 !interface TYPE abap_classname
       RAISING   zcx_apg_error.
 
+    "! Returns the double registered for the class name, unbound if there is none.
     CLASS-METHODS get_mock
       IMPORTING classname     TYPE abap_classname
       RETURNING VALUE(result) TYPE REF TO object.
@@ -137,7 +147,8 @@ CLASS zcl_apg_injector IMPLEMENTATION.
     TRY.
         " Dynamic instantiation: NEW cannot take a runtime type name
         CREATE OBJECT result TYPE (classname).
-      CATCH cx_sy_create_object_error INTO DATA(create_error).
+        " boundary wrap: whatever the foreign constructor raises becomes a framework error
+      CATCH cx_root INTO DATA(create_error).
         RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>instantiation_failed
                                            class_name = |{ classname }|
                                            previous   = create_error ).
@@ -164,7 +175,8 @@ CLASS zcl_apg_injector IMPLEMENTATION.
     TRY.
         " Dynamic instantiation: NEW cannot take a runtime type name
         CREATE OBJECT result TYPE (classname).
-      CATCH cx_sy_create_object_error INTO DATA(create_error).
+        " boundary wrap: whatever the foreign constructor raises becomes a framework error
+      CATCH cx_root INTO DATA(create_error).
         RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>instantiation_failed
                                            class_name = |{ classname }|
                                            previous   = create_error ).
@@ -191,10 +203,22 @@ CLASS zcl_apg_injector IMPLEMENTATION.
     class_inspector_override = class_inspector.
   ENDMETHOD.
 
+  METHOD get_logger.
+    result = COND #( WHEN logger_override IS BOUND
+                     THEN logger_override
+                     ELSE NEW zcl_apg_application_log( clock  = NEW zcl_apg_system_clock( )
+                                                       log_db = cl_bali_log_db=>get_instance( ) ) ).
+  ENDMETHOD.
+
+  METHOD inject_logger.
+    logger_override = logger.
+  ENDMETHOD.
+
   METHOD clear.
     CLEAR: mocks,
            mock_configurations,
-           class_inspector_override.
+           class_inspector_override,
+           logger_override.
   ENDMETHOD.
 
   METHOD class_inspector.

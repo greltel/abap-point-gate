@@ -167,6 +167,8 @@ CLASS lhc_gate IMPLEMENTATION.
 
       INSERT VALUE #( %tky = gate-%tky ) INTO TABLE failed-gate.
       INSERT VALUE #( %tky                  = gate-%tky
+                      %path                 = VALUE #( point-%is_draft = gate-%is_draft
+                                                       point-pointid   = gate-pointid )
                       %state_area           = state_area_handler
                       %msg                  = NEW zcm_apg_point(
                           severity       = if_abap_behv_message=>severity-error
@@ -198,6 +200,8 @@ CLASS lhc_gate IMPLEMENTATION.
       LOOP AT findings INTO DATA(finding).
         INSERT VALUE #( %tky = gate-%tky ) INTO TABLE failed-gate.
         INSERT VALUE #( %tky                     = gate-%tky
+                        %path                    = VALUE #( point-%is_draft = gate-%is_draft
+                                                            point-pointid   = gate-pointid )
                         %state_area              = state_area_activation
                         %msg                     = NEW zcm_apg_point(
                                                            severity       = if_abap_behv_message=>severity-error
@@ -211,7 +215,12 @@ CLASS lhc_gate IMPLEMENTATION.
 ENDCLASS.
 
 
-CLASS lhc_point DEFINITION INHERITING FROM cl_abap_behavior_handler.
+CLASS ltc_point_authorization DEFINITION DEFERRED FOR TESTING.
+
+CLASS lhc_point DEFINITION
+  INHERITING FROM cl_abap_behavior_handler
+  FRIENDS ltc_point_authorization.
+
   PRIVATE SECTION.
     CONSTANTS state_area_activation TYPE string VALUE 'VALIDATE_ACTIVATION_CLASS'.
 
@@ -220,6 +229,9 @@ CLASS lhc_point DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
     METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
       IMPORTING keys REQUEST requested_authorizations FOR point RESULT result.
+
+    METHODS precheck_create FOR PRECHECK
+      IMPORTING entities FOR CREATE point.
 
     METHODS validateactivationclass FOR VALIDATE ON SAVE
       IMPORTING keys FOR point~validateactivationclass.
@@ -237,11 +249,15 @@ CLASS lhc_point IMPLEMENTATION.
           ELSE if_abap_behv=>auth-unauthorized ).
     ENDIF.
 
-    IF requested_authorizations-%update = if_abap_behv=>mk-on.
+    " Edit opens the draft of an existing point, so it is a change. The runtime
+    " allows every operation that is not answered here
+    IF requested_authorizations-%update = if_abap_behv=>mk-on
+       OR requested_authorizations-%action-edit = if_abap_behv=>mk-on.
       result-%update = COND #(
           WHEN authorization->is_allowed( zif_apg_authorization=>activity-change ) = abap_true
           THEN if_abap_behv=>auth-allowed
           ELSE if_abap_behv=>auth-unauthorized ).
+      result-%action-edit = result-%update.
     ENDIF.
 
     IF requested_authorizations-%delete = if_abap_behv=>mk-on.
@@ -267,14 +283,37 @@ CLASS lhc_point IMPLEMENTATION.
       DATA(may_delete) = authorization->is_allowed_for_point( activity = zif_apg_authorization=>activity-delete
                                                               point_id = point-pointid ).
 
-      INSERT VALUE #( %tky    = point-%tky
-                      %update = COND #( WHEN may_change = abap_true
-                                        THEN if_abap_behv=>auth-allowed
-                                        ELSE if_abap_behv=>auth-unauthorized )
-                      %delete = COND #( WHEN may_delete = abap_true
-                                        THEN if_abap_behv=>auth-allowed
-                                        ELSE if_abap_behv=>auth-unauthorized ) )
+      INSERT VALUE #( %tky         = point-%tky
+                      %update      = COND #( WHEN may_change = abap_true
+                                             THEN if_abap_behv=>auth-allowed
+                                             ELSE if_abap_behv=>auth-unauthorized )
+                      %action-edit = COND #( WHEN may_change = abap_true
+                                             THEN if_abap_behv=>auth-allowed
+                                             ELSE if_abap_behv=>auth-unauthorized )
+                      %delete      = COND #( WHEN may_delete = abap_true
+                                             THEN if_abap_behv=>auth-allowed
+                                             ELSE if_abap_behv=>auth-unauthorized ) )
              INTO TABLE result.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD precheck_create.
+    DATA(authorization) = lcl_point_factory=>authorization( ).
+
+    " The global check does not know the point ID yet - here it is known
+    LOOP AT entities INTO DATA(entity).
+      IF authorization->is_allowed_for_point( activity = zif_apg_authorization=>activity-create
+                                              point_id = entity-pointid ) = abap_true.
+        CONTINUE.
+      ENDIF.
+
+      INSERT VALUE #( %cid = entity-%cid ) INTO TABLE failed-point.
+      INSERT VALUE #( %cid             = entity-%cid
+                      %op-%create      = if_abap_behv=>mk-on
+                      %msg             = NEW zcm_apg_point(
+                                                 textid   = zcm_apg_point=>create_not_authorized
+                                                 point_id = entity-pointid )
+                      %element-pointid = if_abap_behv=>mk-on ) INTO TABLE reported-point.
     ENDLOOP.
   ENDMETHOD.
 
