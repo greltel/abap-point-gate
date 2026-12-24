@@ -88,12 +88,27 @@ CLASS zcx_apg_error DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF toggle_evaluation_failed.
 
+    CONSTANTS:
+      "! Handler &1 failed at point &2, sequence &3
+      BEGIN OF handler_failed,
+        msgid TYPE symsgid      VALUE 'ZAPG',
+        msgno TYPE symsgno      VALUE '012',
+        attr1 TYPE scx_attrname VALUE 'CLASS_NAME',
+        attr2 TYPE scx_attrname VALUE 'POINT_ID',
+        attr3 TYPE scx_attrname VALUE 'SEQNO',
+        attr4 TYPE scx_attrname VALUE '',
+      END OF handler_failed.
+
     "! Name of the class involved in the error
     DATA class_name     TYPE string READ-ONLY.
     "! Name of the interface the class is expected to implement
     DATA interface_name TYPE string READ-ONLY.
     "! Name of the context entry involved in the error
     DATA context_name   TYPE string READ-ONLY.
+    "! Point whose handler failed
+    DATA point_id       TYPE zapg_point_id READ-ONLY.
+    "! Sequence number of the gate whose handler failed
+    DATA seqno          TYPE zapg_seqno READ-ONLY.
 
     "! Creates the exception with an optional T100 key and attributes.
     "! @parameter textid         | T100 key (one of the textid constants)
@@ -101,12 +116,16 @@ CLASS zcx_apg_error DEFINITION
     "! @parameter class_name     | Class name for message placeholder
     "! @parameter interface_name | Interface name for message placeholder
     "! @parameter context_name   | Context entry name for message placeholder
+    "! @parameter point_id       | Point ID for message placeholder
+    "! @parameter seqno          | Gate sequence number for message placeholder
     METHODS constructor
       IMPORTING textid         LIKE if_t100_message=>t100key OPTIONAL
                 !previous      LIKE previous                 OPTIONAL
                 class_name     TYPE string                   OPTIONAL
                 interface_name TYPE string                   OPTIONAL
-                context_name   TYPE string                   OPTIONAL.
+                context_name   TYPE string                   OPTIONAL
+                point_id       TYPE zapg_point_id            OPTIONAL
+                seqno          TYPE zapg_seqno               OPTIONAL.
 
   PROTECTED SECTION.
 
@@ -121,6 +140,8 @@ CLASS zcx_apg_error IMPLEMENTATION.
     me->class_name     = class_name.
     me->interface_name = interface_name.
     me->context_name   = context_name.
+    me->point_id       = point_id.
+    me->seqno          = seqno.
 
     CLEAR me->textid.
     IF textid IS INITIAL.

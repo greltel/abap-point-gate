@@ -22,6 +22,17 @@ CLASS ltd_plain_toggle IMPLEMENTATION.
 ENDCLASS.
 
 
+CLASS ltd_logger DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zif_apg_logger.
+ENDCLASS.
+
+CLASS ltd_logger IMPLEMENTATION.
+  METHOD zif_apg_logger~log_handler_failure.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS ltc_injector DEFINITION
   FINAL FOR TESTING
   RISK LEVEL HARMLESS
@@ -38,6 +49,7 @@ CLASS ltc_injector DEFINITION
     METHODS given_unknown_cls_then_raises FOR TESTING.
     METHODS given_non_impl_then_raises    FOR TESTING.
     METHODS given_clear_then_all_removed  FOR TESTING.
+    METHODS given_clear_then_appl_log     FOR TESTING.
 ENDCLASS.
 
 
@@ -136,6 +148,19 @@ CLASS ltc_injector IMPLEMENTATION.
             exp = zcx_apg_error=>class_not_found
             msg = `After clear the local double name must no longer resolve` ).
     ENDTRY.
+  ENDMETHOD.
+
+  METHOD given_clear_then_appl_log.
+    " ARRANGE
+    zcl_apg_injector=>inject_logger( NEW ltd_logger( ) ).
+
+    " ACT
+    zcl_apg_injector=>clear( ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_true(
+        act = xsdbool( zcl_apg_injector=>get_logger( ) IS INSTANCE OF zcl_apg_application_log )
+        msg = `Without an injected logger failures must go to the Application Log` ).
   ENDMETHOD.
 
 ENDCLASS.

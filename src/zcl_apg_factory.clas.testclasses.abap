@@ -138,6 +138,7 @@ CLASS ltc_factory DEFINITION
     METHODS given_params_then_delivered    FOR TESTING RAISING zcx_apg_error.
     METHODS given_toggle_err_then_008      FOR TESTING RAISING zcx_apg_error.
     METHODS given_empty_inject_then_none   FOR TESTING RAISING zcx_apg_error.
+    METHODS given_gate_then_identity_kept  FOR TESTING RAISING zcx_apg_error.
 ENDCLASS.
 
 
@@ -355,6 +356,22 @@ CLASS ltc_factory IMPLEMENTATION.
     " ASSERT
     cl_abap_unit_assert=>assert_initial( act = handlers
                                          msg = 'Injected empty configuration must yield no handlers' ).
+  ENDMETHOD.
+
+  METHOD given_gate_then_identity_kept.
+    " ARRANGE
+    inject( VALUE #( ( VALUE #( BASE gate( handler_class_1 ) seqno = '007' ) ) ) ).
+
+    " ACT
+    DATA(handlers) = resolve( ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_equals( exp = '007'
+                                        act = handlers[ 1 ]-seqno
+                                        msg = `The sequence number must stay with the resolved handler` ).
+    cl_abap_unit_assert=>assert_equals( exp = handler_class_1
+                                        act = handlers[ 1 ]-handler_class
+                                        msg = `The configured class name must stay with the resolved handler` ).
   ENDMETHOD.
 ENDCLASS.
 

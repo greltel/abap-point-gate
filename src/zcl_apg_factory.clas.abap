@@ -13,8 +13,10 @@ CLASS zcl_apg_factory DEFINITION
                END OF activation_status.
 
     TYPES: BEGIN OF ty_active_handler,
-             handler    TYPE REF TO zif_apg_handler,
-             parameters TYPE zif_apg_handler=>ty_parameters,
+             handler       TYPE REF TO zif_apg_handler,
+             parameters    TYPE zif_apg_handler=>ty_parameters,
+             seqno         TYPE zapg_seqno,
+             handler_class TYPE zapg_handler_class,
            END OF ty_active_handler,
            tt_active_handlers TYPE STANDARD TABLE OF ty_active_handler WITH EMPTY KEY.
 
@@ -31,22 +33,26 @@ CLASS zcl_apg_factory DEFINITION
       RAISING   zcx_apg_error.
 
   PRIVATE SECTION.
+    "! Reads the active gates of an active point in sequence order.
     CLASS-METHODS read_configurations
       IMPORTING point_id      TYPE zapg_point_id
       RETURNING VALUE(result) TYPE zcl_apg_injector=>tt_configurations.
 
+    "! Evaluates the point level: a fixed status, or the toggle of the point.
     CLASS-METHODS is_point_active
       IMPORTING configuration TYPE zcl_apg_injector=>ty_configuration
                 !context      TYPE REF TO zif_apg_context
       RETURNING VALUE(result) TYPE abap_bool
       RAISING   zcx_apg_error.
 
+    "! Evaluates the gate level: a fixed status, or the toggle of the gate.
     CLASS-METHODS is_gate_active
       IMPORTING configuration TYPE zcl_apg_injector=>ty_configuration
                 !context      TYPE REF TO zif_apg_context
       RETURNING VALUE(result) TYPE abap_bool
       RAISING   zcx_apg_error.
 
+    "! Asks an activation class for its decision.
     CLASS-METHODS is_toggle_active
       IMPORTING activation_class TYPE zapg_activation_class
                 !context         TYPE REF TO zif_apg_context
@@ -77,9 +83,11 @@ CLASS zcl_apg_factory IMPLEMENTATION.
     LOOP AT configurations INTO DATA(configuration).
       IF is_gate_active( configuration = configuration
                          context       = context ) = abap_true.
-        INSERT VALUE #( handler    = zcl_apg_injector=>get_handler( configuration-handler_class )
-                        parameters = VALUE #( param_1 = configuration-param_1
-                                              param_2 = configuration-param_2 ) ) INTO TABLE result.
+        INSERT VALUE #( handler       = zcl_apg_injector=>get_handler( configuration-handler_class )
+                        parameters    = VALUE #( param_1 = configuration-param_1
+                                                 param_2 = configuration-param_2 )
+                        seqno         = configuration-seqno
+                        handler_class = configuration-handler_class ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
