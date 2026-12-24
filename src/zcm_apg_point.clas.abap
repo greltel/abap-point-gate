@@ -68,10 +68,23 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF handler_class_required.
 
+    CONSTANTS:
+      "! No authorization to create point &1
+      BEGIN OF create_not_authorized,
+        msgid TYPE symsgid VALUE 'ZAPG',
+        msgno TYPE symsgno VALUE '014',
+        attr1 TYPE scx_attrname VALUE 'POINT_ID',
+        attr2 TYPE scx_attrname VALUE '',
+        attr3 TYPE scx_attrname VALUE '',
+        attr4 TYPE scx_attrname VALUE '',
+      END OF create_not_authorized.
+
     "! Name of the class the message refers to
     DATA class_name     TYPE string READ-ONLY.
     "! Name of the interface the class is expected to implement
     DATA interface_name TYPE string READ-ONLY.
+    "! Point the message refers to
+    DATA point_id       TYPE zapg_point_id READ-ONLY.
 
     "! Creates the message with a T100 key and the placeholder values.
     "! @parameter severity       | Severity reported to the consumer
@@ -79,13 +92,15 @@ CLASS zcm_apg_point DEFINITION
     "! @parameter previous       | Original exception being wrapped
     "! @parameter class_name     | Class name for message placeholder &1
     "! @parameter interface_name | Interface name for message placeholder &2
+    "! @parameter point_id       | Point ID for message placeholder &1
     METHODS constructor
       IMPORTING
         severity       TYPE if_abap_behv_message=>t_severity DEFAULT if_abap_behv_message=>severity-error
         textid         LIKE if_t100_message=>t100key OPTIONAL
         previous       LIKE previous OPTIONAL
         class_name     TYPE string OPTIONAL
-        interface_name TYPE string OPTIONAL.
+        interface_name TYPE string OPTIONAL
+        point_id       TYPE zapg_point_id OPTIONAL.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -99,6 +114,7 @@ CLASS zcm_apg_point IMPLEMENTATION.
 
     me->class_name     = class_name.
     me->interface_name = interface_name.
+    me->point_id       = point_id.
 
     CLEAR me->textid.
     IF textid IS INITIAL.

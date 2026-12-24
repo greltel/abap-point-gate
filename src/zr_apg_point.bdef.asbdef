@@ -9,7 +9,7 @@ lock master total etag LastChangedAt
 authorization master ( global, instance )
 etag master LocalLastChangedAt
 {
-  create;
+  create ( precheck );
   update;
   delete;
 
@@ -26,7 +26,7 @@ etag master LocalLastChangedAt
 
   validation validateActivationClass on save { field Active, ActivationClass; create; update; }
 
-  association _Gates { create; with draft; }
+  association _Gates { create ( authorization : update ); with draft; }
 
   side effects
   {
