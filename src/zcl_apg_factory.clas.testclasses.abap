@@ -377,8 +377,8 @@ ENDCLASS.
 
 
 "! Database read path of the factory: SQL filters, primary-key order, column
-"! mapping and the injection-wins rule. Needs CL_OSQL_TEST_ENVIRONMENT, so it
-"! runs in ADT only - every method is listed in options.skip off-stack.
+"! mapping and the injection-wins rule. Runs against CL_OSQL_TEST_ENVIRONMENT
+"! in ADT and off-stack alike.
 CLASS ltc_factory_db DEFINITION
   INHERITING FROM lth_factory FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -403,7 +403,13 @@ CLASS ltc_factory_db DEFINITION
                 param_1          TYPE zapg_parameter        OPTIONAL
                 param_2          TYPE zapg_parameter        OPTIONAL.
 
+    "! Inserts another active point with an active gate of its own. Its ID sorts
+    "! first, so a read that mixes up two points runs into it.
+    METHODS insert_other_point.
+
     METHODS given_db_cfg_then_seq_order   FOR TESTING RAISING zcx_apg_error.
+    METHODS given_db_2_points_then_own_one FOR TESTING RAISING zcx_apg_error.
+    METHODS given_db_other_on_then_empty  FOR TESTING RAISING zcx_apg_error.
     METHODS given_db_gate_off_then_skip   FOR TESTING RAISING zcx_apg_error.
     METHODS given_db_point_off_then_empty FOR TESTING RAISING zcx_apg_error.
     METHODS given_db_params_then_mapped   FOR TESTING RAISING zcx_apg_error.
@@ -456,6 +462,20 @@ CLASS ltc_factory_db IMPLEMENTATION.
     osql_environment->insert_test_data( gates ).
   ENDMETHOD.
 
+  METHOD insert_other_point.
+    DATA points TYPE STANDARD TABLE OF zapg_point WITH EMPTY KEY.
+    DATA gates  TYPE STANDARD TABLE OF zapg_gate_handle WITH EMPTY KEY.
+
+    points = VALUE #( ( point_id = 'ANOTHER'
+                        active   = zcl_apg_factory=>activation_status-active ) ).
+    gates  = VALUE #( ( point_id      = 'ANOTHER'
+                        seqno         = '009'
+                        handler_class = handler_class_2
+                        active        = zcl_apg_factory=>activation_status-active ) ).
+    osql_environment->insert_test_data( points ).
+    osql_environment->insert_test_data( gates ).
+  ENDMETHOD.
+
   METHOD given_db_cfg_then_seq_order.
     " ARRANGE - two active gates, inserted in reverse sequence order
     insert_point( zcl_apg_factory=>activation_status-active ).
@@ -476,6 +496,39 @@ CLASS ltc_factory_db IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = handler_1
                                         act = handlers[ 1 ]-handler
                                         msg = 'Gates must be read in seqno order' ).
+  ENDMETHOD.
+
+  METHOD given_db_2_points_then_own_one.
+    " ARRANGE
+    insert_other_point( ).
+    insert_point( zcl_apg_factory=>activation_status-active ).
+    insert_gate( seqno         = '001'
+                 handler_class = handler_class_1
+                 active        = zcl_apg_factory=>activation_status-active ).
+
+    " ACT
+    DATA(handlers) = resolve( ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( handlers )
+                                        msg = `The gates of another point must not run` ).
+  ENDMETHOD.
+
+  METHOD given_db_other_on_then_empty.
+    " ARRANGE - the tested point is switched off, the other one is not
+    insert_other_point( ).
+    insert_point( zcl_apg_factory=>activation_status-inactive ).
+    insert_gate( seqno         = '001'
+                 handler_class = handler_class_1
+                 active        = zcl_apg_factory=>activation_status-active ).
+
+    " ACT
+    DATA(handlers) = resolve( ).
+
+    " ASSERT
+    cl_abap_unit_assert=>assert_initial( act = handlers
+                                         msg = `Another active point must not switch this one on` ).
   ENDMETHOD.
 
   METHOD given_db_gate_off_then_skip.

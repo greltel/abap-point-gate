@@ -96,7 +96,9 @@ CLASS ltc_injector DEFINITION
     METHODS given_mock_then_returned      FOR TESTING RAISING zcx_apg_error.
     METHODS given_wrong_type_then_raises  FOR TESTING.
     METHODS given_unknown_cls_then_raises FOR TESTING.
+    METHODS given_unknown_tgl_then_raises FOR TESTING.
     METHODS given_non_impl_then_raises    FOR TESTING.
+    METHODS given_cfg_twice_then_last_one FOR TESTING.
     METHODS given_clear_then_all_removed  FOR TESTING.
     METHODS given_broken_handler_then_err FOR TESTING.
     METHODS given_broken_toggle_then_err  FOR TESTING.
@@ -159,6 +161,19 @@ CLASS ltc_injector IMPLEMENTATION.
     ENDTRY.
   ENDMETHOD.
 
+  METHOD given_unknown_tgl_then_raises.
+    TRY.
+        " ACT
+        zcl_apg_injector=>get_toggle( 'ZCL_APG_DOES_NOT_EXIST' ).
+        cl_abap_unit_assert=>fail( `Unknown activation class must raise zcx_apg_error` ).
+      CATCH zcx_apg_error INTO DATA(error).
+        " ASSERT
+        cl_abap_unit_assert=>assert_equals( act = error->if_t100_message~t100key
+                                            exp = zcx_apg_error=>class_not_found
+                                            msg = `Unknown activation class must be reported as class_not_found` ).
+    ENDTRY.
+  ENDMETHOD.
+
   METHOD given_non_impl_then_raises.
     TRY.
         " ACT - an existing class that is not a handler
@@ -171,6 +186,22 @@ CLASS ltc_injector IMPLEMENTATION.
             exp = zcx_apg_error=>interface_not_implemented
             msg = `A class that is not a handler must be reported as interface_not_implemented` ).
     ENDTRY.
+  ENDMETHOD.
+
+  METHOD given_cfg_twice_then_last_one.
+    " ARRANGE
+    zcl_apg_injector=>inject_configurations( point_id       = 'TEST'
+                                             configurations = VALUE #( ( seqno = '001' ) ) ).
+
+    " ACT
+    zcl_apg_injector=>inject_configurations( point_id       = 'TEST'
+                                             configurations = VALUE #( ( seqno = '002' ) ) ).
+
+    " ASSERT
+    DATA(configurations) = zcl_apg_injector=>get_configurations( 'TEST' ).
+    cl_abap_unit_assert=>assert_equals( act = configurations[ 1 ]-seqno
+                                        exp = '002'
+                                        msg = `The last injected configuration of a point must win` ).
   ENDMETHOD.
 
   METHOD given_clear_then_all_removed.
