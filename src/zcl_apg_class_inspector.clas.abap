@@ -35,20 +35,24 @@ CLASS zcl_apg_class_inspector IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD describe_class.
-    cl_abap_typedescr=>describe_by_name(
-          EXPORTING
-            p_name         = classname
-          RECEIVING
-            p_descr_ref    = DATA(descriptor)
-          EXCEPTIONS
-            type_not_found = 1
-            OTHERS         = 2 ).
-    " Fail closed: any lookup problem counts as -class does not exist-
-    IF sy-subrc <> 0 OR descriptor->kind <> cl_abap_typedescr=>kind_class.
-      RETURN.
-    ENDIF.
+    TRY.
+        cl_abap_typedescr=>describe_by_name(
+              EXPORTING
+                p_name         = classname
+              RECEIVING
+                p_descr_ref    = DATA(descriptor)
+              EXCEPTIONS
+                type_not_found = 1
+                OTHERS         = 2 ).
+        " Fail closed: any lookup problem counts as -class does not exist-
+        IF sy-subrc <> 0 OR descriptor->kind <> cl_abap_typedescr=>kind_class.
+          RETURN.
+        ENDIF.
 
-    result = CAST cl_abap_classdescr( descriptor ).
+        result = CAST cl_abap_classdescr( descriptor ).
+      " A class with a syntax error is no more usable than a missing one
+      CATCH cx_sy_rtti_no_check ##NO_HANDLER.
+    ENDTRY.
   ENDMETHOD.
 
 ENDCLASS.

@@ -25,9 +25,12 @@ CLASS zcl_apg_context DEFINITION
 
     DATA entries TYPE ty_entries.
 
-    "! Returns the stored data reference and guarantees it is bound.
+    "! Returns the stored data reference and guarantees a single value behind it.
+    "! Moving a structure, a table, a reference or a value of the excluded type
+    "! kind can end in a runtime error that no CATCH reaches.
     METHODS assign_value
       IMPORTING name          TYPE string
+                excluded_kind LIKE cl_abap_typedescr=>typekind_time OPTIONAL
       RETURNING VALUE(result) TYPE REF TO data
       RAISING   zcx_apg_error.
 ENDCLASS.
@@ -82,7 +85,8 @@ CLASS zcl_apg_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD zif_apg_context~get_date.
-    DATA(value_ref) = assign_value( name ).
+    DATA(value_ref) = assign_value( name          = name
+                                    excluded_kind = cl_abap_typedescr=>typekind_time ).
     ASSIGN value_ref->* TO FIELD-SYMBOL(<value>).
     TRY.
         result = <value>.
@@ -92,6 +96,14 @@ CLASS zcl_apg_context IMPLEMENTATION.
                                            context_name = name
                                            previous     = conversion_error ).
     ENDTRY.
+
+    " Any text moves into a date unchecked - only a calendar date survives the
+    " way to its day number and back
+    DATA(day_number) = CONV i( result ).
+    IF CONV d( day_number ) <> result.
+      RAISE EXCEPTION NEW zcx_apg_error( textid       = zcx_apg_error=>context_conversion_failed
+                                         context_name = name ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD assign_value.
@@ -100,6 +112,12 @@ CLASS zcl_apg_context IMPLEMENTATION.
       " The name is known, the reference behind it is not usable - a
       " different problem from an unknown name, and worth its own message
       RAISE EXCEPTION NEW zcx_apg_error( textid       = zcx_apg_error=>context_value_empty
+                                         context_name = name ).
+    ENDIF.
+
+    DATA(descriptor) = cl_abap_typedescr=>describe_by_data_ref( result ).
+    IF descriptor->kind <> cl_abap_typedescr=>kind_elem OR descriptor->type_kind = excluded_kind.
+      RAISE EXCEPTION NEW zcx_apg_error( textid       = zcx_apg_error=>context_conversion_failed
                                          context_name = name ).
     ENDIF.
   ENDMETHOD.

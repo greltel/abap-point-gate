@@ -22,6 +22,55 @@ CLASS ltd_plain_toggle IMPLEMENTATION.
 ENDCLASS.
 
 
+CLASS ltd_broken_handler DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zif_apg_handler.
+    METHODS constructor.
+ENDCLASS.
+
+CLASS ltd_broken_handler IMPLEMENTATION.
+  METHOD constructor.
+    RAISE EXCEPTION NEW cx_sy_zerodivide( ).
+  ENDMETHOD.
+
+  METHOD zif_apg_handler~execute.
+  ENDMETHOD.
+ENDCLASS.
+
+
+CLASS ltd_broken_toggle DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zif_apg_activation_toggle.
+    METHODS constructor.
+ENDCLASS.
+
+CLASS ltd_broken_toggle IMPLEMENTATION.
+  METHOD constructor.
+    RAISE EXCEPTION NEW cx_sy_zerodivide( ).
+  ENDMETHOD.
+
+  METHOD zif_apg_activation_toggle~is_active.
+  ENDMETHOD.
+ENDCLASS.
+
+
+"! Accepts every class name, so that the local doubles above get instantiated.
+CLASS ltd_class_inspector DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zif_apg_class_inspector.
+ENDCLASS.
+
+CLASS ltd_class_inspector IMPLEMENTATION.
+  METHOD zif_apg_class_inspector~is_class.
+    result = abap_true.
+  ENDMETHOD.
+
+  METHOD zif_apg_class_inspector~implements.
+    result = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS ltd_logger DEFINITION FINAL FOR TESTING.
   PUBLIC SECTION.
     INTERFACES zif_apg_logger.
@@ -49,6 +98,8 @@ CLASS ltc_injector DEFINITION
     METHODS given_unknown_cls_then_raises FOR TESTING.
     METHODS given_non_impl_then_raises    FOR TESTING.
     METHODS given_clear_then_all_removed  FOR TESTING.
+    METHODS given_broken_handler_then_err FOR TESTING.
+    METHODS given_broken_toggle_then_err  FOR TESTING.
     METHODS given_clear_then_appl_log     FOR TESTING.
 ENDCLASS.
 
@@ -147,6 +198,38 @@ CLASS ltc_injector IMPLEMENTATION.
             act = error->if_t100_message~t100key
             exp = zcx_apg_error=>class_not_found
             msg = `After clear the local double name must no longer resolve` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD given_broken_handler_then_err.
+    " ARRANGE - a handler whose constructor raises an exception of its own
+    zcl_apg_injector=>inject_class_inspector( NEW ltd_class_inspector( ) ).
+
+    TRY.
+        " ACT
+        zcl_apg_injector=>get_handler( 'LTD_BROKEN_HANDLER' ).
+        cl_abap_unit_assert=>fail( `A failing handler constructor must raise zcx_apg_error` ).
+      CATCH zcx_apg_error INTO DATA(error).
+        " ASSERT
+        cl_abap_unit_assert=>assert_equals( act = error->if_t100_message~t100key
+                                            exp = zcx_apg_error=>instantiation_failed
+                                            msg = `The host only expects zcx_apg_error from the framework` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD given_broken_toggle_then_err.
+    " ARRANGE - a toggle whose constructor raises an exception of its own
+    zcl_apg_injector=>inject_class_inspector( NEW ltd_class_inspector( ) ).
+
+    TRY.
+        " ACT
+        zcl_apg_injector=>get_toggle( 'LTD_BROKEN_TOGGLE' ).
+        cl_abap_unit_assert=>fail( `A failing toggle constructor must raise zcx_apg_error` ).
+      CATCH zcx_apg_error INTO DATA(error).
+        " ASSERT
+        cl_abap_unit_assert=>assert_equals( act = error->if_t100_message~t100key
+                                            exp = zcx_apg_error=>instantiation_failed
+                                            msg = `The host only expects zcx_apg_error from the framework` ).
     ENDTRY.
   ENDMETHOD.
 

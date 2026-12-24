@@ -147,7 +147,8 @@ CLASS zcl_apg_injector IMPLEMENTATION.
     TRY.
         " Dynamic instantiation: NEW cannot take a runtime type name
         CREATE OBJECT result TYPE (classname).
-      CATCH cx_sy_create_object_error INTO DATA(create_error).
+        " boundary wrap: whatever the foreign constructor raises becomes a framework error
+      CATCH cx_root INTO DATA(create_error).
         RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>instantiation_failed
                                            class_name = |{ classname }|
                                            previous   = create_error ).
@@ -174,7 +175,8 @@ CLASS zcl_apg_injector IMPLEMENTATION.
     TRY.
         " Dynamic instantiation: NEW cannot take a runtime type name
         CREATE OBJECT result TYPE (classname).
-      CATCH cx_sy_create_object_error INTO DATA(create_error).
+        " boundary wrap: whatever the foreign constructor raises becomes a framework error
+      CATCH cx_root INTO DATA(create_error).
         RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>instantiation_failed
                                            class_name = |{ classname }|
                                            previous   = create_error ).
