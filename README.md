@@ -1,11 +1,11 @@
 # ABAP Point Gate
-# ✅ Status: Production Ready (v3.0.0)
+# ✅ Status: Production Ready (v3.1.0)
 > **Open Source Contribution:** This project is community-driven and **Open Source**! 🚀
 > If you spot a bug or have an idea for a cool enhancement, your contributions are more than welcome. Feel free to open an **Issue** or submit a **Pull Request** — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [![abaplint](https://github.com/greltel/abap-point-gate/actions/workflows/abaplint.yml/badge.svg)](https://github.com/greltel/abap-point-gate/actions/workflows/abaplint.yml)
 [![Unit Tests](https://github.com/greltel/abap-point-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/greltel/abap-point-gate/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/greltel/abap-point-gate/releases)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](https://github.com/greltel/abap-point-gate/releases)
 [![ABAP Cloud](https://img.shields.io/badge/ABAP-Cloud%20Ready-green)](https://abaplint.app/stats/greltel/abap-point-gate/object_classifications)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/greltel/abap-point-gate/blob/main/LICENSE)
 [![ABAP 7.58+](https://img.shields.io/badge/ABAP-7.58%2B-brightgreen)](https://abaplint.app/stats/greltel/abap-point-gate/statement_compatibility)
@@ -23,10 +23,11 @@
 9. [Maintaining the Configuration](#maintaining-the-configuration)
 10. [Authorization](#authorization)
 11. [Usage Examples](#usage-examples)
-12. [Testing Your Handlers](#testing-your-handlers)
-13. [Design Goals-Features](#design-goals-features)
-14. [Changelog](#changelog)
-15. [Roadmap](#roadmap)
+12. [When a Handler Fails](#when-a-handler-fails)
+13. [Testing Your Handlers](#testing-your-handlers)
+14. [Design Goals-Features](#design-goals-features)
+15. [Changelog](#changelog)
+16. [Roadmap](#roadmap)
 
 # ABAP Point Gate
 
@@ -55,7 +56,7 @@ build ZCL_APG_CONTEXT   ──────▶   ZCL_APG_EXECUTION (facade)
 
 1. The consumer fills a `ZCL_APG_CONTEXT` with named data references and calls `ZCL_APG_EXECUTION=>EXECUTE_GATE` for a point ID.
 2. The factory reads the configuration, evaluates the **hierarchical activation model** (point first, then each gate) and resolves the handler instances.
-3. The handlers run in sequence order. A failing handler is converted into an error message — it never aborts the host transaction or the remaining chain.
+3. The handlers run in sequence order. A failing handler is converted into an error message and logged — it never aborts the host transaction or the remaining chain.
 
 | Object | Role |
 |---|---|
@@ -65,6 +66,7 @@ build ZCL_APG_CONTEXT   ──────▶   ZCL_APG_EXECUTION (facade)
 | `ZIF_APG_EXECUTION` / `ZCL_APG_EXECUTION` | Facade — the only class consumers call |
 | `ZCL_APG_FACTORY` | Resolves the active handlers of a point |
 | `ZCL_APG_INJECTOR` | DI registry — dynamic instantiation and test-double injection |
+| `ZIF_APG_LOGGER` / `ZCL_APG_APPLICATION_LOG` | Suppressed handler failures in the Application Log (object `ZAPG`, subobject `HANDLER`) |
 | `ZIF_APG_CLOCK` / `ZCL_APG_SYSTEM_CLOCK` | System date behind an interface — no `SY-DATUM` anywhere |
 | `ZIF_APG_CLASS_INSPECTOR` | RTTI lookups behind an interface, doubled in tests |
 | `ZIF_APG_DOMAIN_VALUES` | Domain fixed values for the value-help custom entities |
@@ -101,7 +103,7 @@ ABAP Point Gate provides a standardized "gate" around ABAP exit points/enhanceme
 * **Handler Parameters:** Two configuration parameters per gate (`PARAM_1` / `PARAM_2`) are maintained in the Fiori app and delivered to every handler, enabling parameterized handler variants without new classes.
 * **Dependency Injection:** Built-in support for mocking handlers, toggles and configurations for Unit Testing. Every dependency on the outside world — the system date, RTTI lookups, domain values, authority checks — sits behind an interface that tests can replace.
 * **T100 Error Handling:** Every framework error carries a message from message class `ZAPG` with full diagnostics (failing class, context name, original exception in `previous`).
-* **High Performance:** Uses Hashed Tables ($O(1)$ complexity) for context and configuration lookups; point-level custom toggles are evaluated exactly once per execution; the configuration read is table-buffer friendly.
+* **High Performance:** Uses Hashed Tables ($O(1)$ complexity) for context and configuration lookups; point-level custom toggles are evaluated exactly once per execution; both configuration tables are fully buffered, so an execution normally does not reach the database.
 * **Clean ABAP:** Modern syntax, ABAP Doc on every public declaration, robust exception handling.
 * **RAP Maintenance App:** Managed, draft-enabled Fiori app with optimistic locking, authorization checks, side effects and full input validation.
 
@@ -136,10 +138,11 @@ The configuration app is protected by authorization object **`ZAPG_POINT`**:
 | `ZAPG_PID` | Point ID, or `*` for all points |
 | `ACTVT` | `01` create, `02` change, `03` display, `06` delete |
 
-Checks happen in three places and nowhere else:
+Checks happen in four places and nowhere else:
 
 * **Global authorization** — decides whether the user may create, change or delete at all.
-* **Instance authorization** — decides it again per point, so a user can be restricted to a subset of point IDs.
+* **Instance authorization** — decides it again per point, so a user can be restricted to a subset of point IDs. Opening a draft (*Edit*) and attaching a gate count as change.
+* **Precheck of create** — refuses a point ID outside that subset before it reaches the draft (message 014).
 * **DCL roles** `ZR_APG_POINT`, `ZC_APG_POINT` and `ZI_APG_VALUE_HELPS` — restrict what is readable.
 
 `ZCL_APG_AUTHORIZATION` holds the framework's single `AUTHORITY-CHECK` statement. Everything above it is written against `ZIF_APG_AUTHORIZATION`, which is what makes the behavior handlers testable without a user master record.
@@ -279,6 +282,16 @@ ENDCLASS.
 
 Assign the class to a point or gate with activation status `C` in the Fiori app. Because the clock is injected, the toggle can be tested for every day of the week without waiting for one.
 
+# When a Handler Fails
+
+The host gets one `E` message per failure, with the message class, number and variables of the original exception. An exception without a T100 text arrives as `ZAPG 013`, which names the handler, the exception class and its text.
+
+The Application Log keeps the rest: transaction `SLG1`, object `ZAPG`, subobject `HANDLER`, external ID = point ID. The first entry names handler, point and sequence number, the following ones are the whole chain of `previous` exceptions. The log is saved on a second database connection, so it survives a rollback of the host, and expires after 30 days.
+
+To send failures somewhere else, implement `ZIF_APG_LOGGER` and register it with `ZCL_APG_INJECTOR=>INJECT_LOGGER`.
+
+**Buffering.** After a configuration change, other application servers follow with their next buffer synchronization (profile parameter `rdisp/bufreftime`). The maintenance app reads through CDS and always shows the saved state.
+
 # Testing Your Handlers
 
 `ZCL_APG_INJECTOR` doubles as the test seam — no database needed:
@@ -297,6 +310,9 @@ zcl_apg_injector=>inject_configurations(
 zcl_apg_injector=>inject_instance( classname = 'ZCL_MY_ENRICHMENT'
                                    instance  = my_test_double ).
 
+" A test of a failing handler needs a logger double, or it writes a real log
+zcl_apg_injector=>inject_logger( my_logger_double ).
+
 " Always clean up in setup/teardown
 zcl_apg_injector=>clear( ).
 ```
@@ -307,13 +323,16 @@ An injected configuration always wins, even when it is empty on purpose — a te
 
 * Install via [abapGit](http://abapgit.org).
 * ABAP Cloud / Clean Core compatibility. Passed SCI check variants S4HANA_READINESS_2023 and ABAP_CLOUD_READINESS; ATC variant `ABAP_CLOUD_DEVELOPMENT_DEFAULT` with zero priority-1/2 findings.
-* **66 ABAP Unit tests** across 11 test includes: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the value-help query classes, the toggle error paths, and the RAP validations via `CL_CDS_TEST_ENVIRONMENT`. The only untested objects are the two boundary adapters `ZCL_APG_AUTHORIZATION` and `ZCL_APG_SYSTEM_CLOCK`, which exist so that everything else can be doubled.
+* **111 ABAP Unit tests** across 12 test includes and one global test class: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the table buffering, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested objects are the two boundary adapters `ZCL_APG_AUTHORIZATION` and `ZCL_APG_SYSTEM_CLOCK`, which exist so that everything else can be doubled.
 * [abaplint](https://github.com/apps/abaplint) runs in GitHub Actions on every push and pull request; the documented rule exceptions live in `abaplint.json`, each with a comment saying why it is there.
-* ABAP Doc on every public declaration; all messages are T100-based (message class `ZAPG`, 000-011) — no hardcoded texts.
+* ABAP Doc on every public declaration; all messages are T100-based (message class `ZAPG`, 000-014) — no hardcoded texts.
 
 # Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### [3.1.0] - 2026-12-24
+Diagnostics and correctness: handler failures keep their T100 key and are written to the Application Log, both configuration tables are fully buffered, and display-only users can no longer open drafts or attach handlers.
 
 ### [3.0.0] - 2026-09-20
 Hardening release: authorization layer (authorization object, DCL roles, RAP global and instance authorization), every external dependency moved behind an injectable interface, `%state_area` draft messages, typed RAP messages, side effects, and 66 unit tests. Fixes a context bug that silently discarded all stored values. Contains one breaking change — see the changelog.
@@ -326,8 +345,6 @@ Initial Release.
 
 # Roadmap
 
-* Integrated Logging & Monitoring System (`IF_BALI_LOG`) for suppressed handler errors.
 * Parallel Processing for independent handlers.
-* Unit tests for the RAP authorization handlers once the typed request declarations are verified on the target release.
 * Additional typed context getters (`get_boolean`, structures, tables).
 * Rename the service definition to `ZSD_APG_Point` with a new service binding (breaking change, next major version).

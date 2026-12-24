@@ -5,6 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-24
+
+### Added
+
+- **Application Log for suppressed handler failures.** `ZIF_APG_LOGGER` with
+  `ZCL_APG_APPLICATION_LOG`, log object `ZAPG` / `HANDLER`. Every entry names handler,
+  point and sequence number and keeps the whole chain of `previous` exceptions. It is
+  saved on a second database connection, so it survives a rollback of the host.
+- `ZCL_APG_INJECTOR=>INJECT_LOGGER` and `GET_LOGGER`.
+- `ZCX_APG_ERROR=>HANDLER_FAILED` with the attributes `POINT_ID` and `SEQNO`; `SEQNO` and
+  `HANDLER_CLASS` in `ZCL_APG_FACTORY=>TY_ACTIVE_HANDLER`.
+- Messages `ZAPG 012` to `014`.
+- 33 unit tests, among them `ZCL_TC_APG_TABLE_BUFFER` for the technical settings of the
+  tables and the first tests of the RAP authorization handlers.
+
+### Fixed
+
+- **`ZAPG_POINT` and `ZAPG_GATE_HANDLE` were not buffered**, although the factory counts on
+  it. Every execution of an active point read the database twice. Both are fully buffered.
+- **The message of a failing handler had lost its identity.** It now carries message class,
+  number and variables. An exception the handler contract does not declare is reported as
+  itself, not as the `CX_SY_NO_HANDLER` around it.
+- **Display-only users could open a draft and attach a handler to any point.** `Edit` and
+  create-by-association were never answered by the authorization handlers, and the RAP
+  runtime allows what is not answered.
+- Creating a point ignored a restriction to certain point IDs. A precheck refuses it.
+- An exception from the constructor of a handler or toggle class reached the host as it was,
+  instead of as `ZCX_APG_ERROR`.
+- `ZIF_APG_CONTEXT~GET_DATE` returned text that is no calendar date as a date. The typed
+  getters dumped on a structure, a table or a reference. All raise `ZCX_APG_ERROR` 005.
+- `ZCL_APG_CLASS_INSPECTOR` treats a class with a syntax error as unusable instead of
+  passing on `CX_SY_RTTI_SYNTAX_ERROR`.
+- Validation messages of a gate carry the `%path` to their point.
+
 ## [3.0.0] - 2026-09-20
 
 Hardening release. The framework keeps its shape; what changed is that every
