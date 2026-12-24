@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ZCX_APG_ERROR=>HANDLER_FAILED` with the attributes `POINT_ID` and `SEQNO`; `SEQNO` and
   `HANDLER_CLASS` in `ZCL_APG_FACTORY=>TY_ACTIVE_HANDLER`.
 - Messages `ZAPG 012` to `014`.
-- 33 unit tests, among them `ZCL_TC_APG_TABLE_BUFFER` for the technical settings of the
-  tables and the first tests of the RAP authorization handlers.
+- 34 unit tests, among them `ZCL_TC_APG_TABLE_BUFFER` for the technical settings of the
+  tables and the first tests of the RAP authorization handlers and of the clock.
 
 ### Fixed
 
@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ZCL_APG_CLASS_INSPECTOR` treats a class with a syntax error as unusable instead of
   passing on `CX_SY_RTTI_SYNTAX_ERROR`.
 - Validation messages of a gate carry the `%path` to their point.
+- `ZIF_APG_CLOCK~TODAY` returned the UTC date, which shortly after midnight in Athens is
+  still the day before. It returns the date in the time zone of the user.
 
 ## [3.0.0] - 2026-09-20
 

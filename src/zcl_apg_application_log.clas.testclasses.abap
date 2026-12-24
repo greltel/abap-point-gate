@@ -1,4 +1,5 @@
 *"* use this source file for your ABAP unit test classes
+"! Shows a day far in the future, so the logs of the tests have not expired yet.
 CLASS ltd_clock DEFINITION FINAL FOR TESTING.
   PUBLIC SECTION.
     INTERFACES zif_apg_clock.
@@ -6,7 +7,7 @@ ENDCLASS.
 
 CLASS ltd_clock IMPLEMENTATION.
   METHOD zif_apg_clock~today.
-    result = '20261224'.
+    result = '20500301'.
   ENDMETHOD.
 ENDCLASS.
 
@@ -90,7 +91,7 @@ CLASS ltc_application_log IMPLEMENTATION.
                                         exp = 'MY_POINT'
                                         msg = `The log must be searchable by point ID` ).
     cl_abap_unit_assert=>assert_equals( act = header->expiry_date
-                                        exp = '20270123'
+                                        exp = '20500331'
                                         msg = `The log must expire 30 days after the failure` ).
   ENDMETHOD.
 

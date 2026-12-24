@@ -1,6 +1,6 @@
 "! <p class="shorttext synchronized" lang="EN">ABAP Point Gate system clock</p>
 "! Production implementation of {@link zif_apg_clock} and the single place
-"! in the framework that calls the released context-info API for the date.
+"! in the framework that asks the system for the date.
 CLASS zcl_apg_system_clock DEFINITION
   PUBLIC
   FINAL
@@ -17,7 +17,7 @@ ENDCLASS.
 CLASS zcl_apg_system_clock IMPLEMENTATION.
 
   METHOD zif_apg_clock~today.
-    result = cl_abap_context_info=>get_system_date( ).
+    result = NEW lcl_user_calendar( xco_cp=>sy )->today( ).
   ENDMETHOD.
 
 ENDCLASS.

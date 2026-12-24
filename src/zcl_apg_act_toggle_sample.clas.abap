@@ -1,6 +1,6 @@
 "! <p class="shorttext synchronized" lang="EN">ABAP Point Gate toggle sample</p>
 "! Sample activation toggle: active only when the journal entry posting
-"! date differs from the current system date.
+"! date differs from the current date of the user.
 CLASS zcl_apg_act_toggle_sample DEFINITION
   PUBLIC
   FINAL

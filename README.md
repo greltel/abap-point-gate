@@ -67,7 +67,7 @@ build ZCL_APG_CONTEXT   ──────▶   ZCL_APG_EXECUTION (facade)
 | `ZCL_APG_FACTORY` | Resolves the active handlers of a point |
 | `ZCL_APG_INJECTOR` | DI registry — dynamic instantiation and test-double injection |
 | `ZIF_APG_LOGGER` / `ZCL_APG_APPLICATION_LOG` | Suppressed handler failures in the Application Log (object `ZAPG`, subobject `HANDLER`) |
-| `ZIF_APG_CLOCK` / `ZCL_APG_SYSTEM_CLOCK` | System date behind an interface — no `SY-DATUM` anywhere |
+| `ZIF_APG_CLOCK` / `ZCL_APG_SYSTEM_CLOCK` | Date of the user behind an interface — no `SY-DATUM` anywhere |
 | `ZIF_APG_CLASS_INSPECTOR` | RTTI lookups behind an interface, doubled in tests |
 | `ZIF_APG_DOMAIN_VALUES` | Domain fixed values for the value-help custom entities |
 | `ZIF_APG_AUTHORIZATION` / `ZCL_APG_AUTHORIZATION` | The framework's only `AUTHORITY-CHECK` (object `ZAPG_POINT`) |
@@ -101,7 +101,7 @@ ABAP Point Gate provides a standardized "gate" around ABAP exit points/enhanceme
 * **Hierarchical Activation:** Control execution at both Point and Gate levels.
 * **Type-Safe Context:** Easily pass and retrieve data with built-in type-safe getters — missing or non-convertible values raise a typed `ZCX_APG_ERROR` instead of failing silently.
 * **Handler Parameters:** Two configuration parameters per gate (`PARAM_1` / `PARAM_2`) are maintained in the Fiori app and delivered to every handler, enabling parameterized handler variants without new classes.
-* **Dependency Injection:** Built-in support for mocking handlers, toggles and configurations for Unit Testing. Every dependency on the outside world — the system date, RTTI lookups, domain values, authority checks — sits behind an interface that tests can replace.
+* **Dependency Injection:** Built-in support for mocking handlers, toggles and configurations for Unit Testing. Every dependency on the outside world — the current date, RTTI lookups, domain values, authority checks — sits behind an interface that tests can replace.
 * **T100 Error Handling:** Every framework error carries a message from message class `ZAPG` with full diagnostics (failing class, context name, original exception in `previous`).
 * **High Performance:** Uses Hashed Tables ($O(1)$ complexity) for context and configuration lookups; point-level custom toggles are evaluated exactly once per execution; both configuration tables are fully buffered, so an execution normally does not reach the database.
 * **Clean ABAP:** Modern syntax, ABAP Doc on every public declaration, robust exception handling.
@@ -159,7 +159,7 @@ DATA(context) = NEW zcl_apg_context( ).
 context->set_data( name  = `SALES_ORDER`
                    value = REF #( sales_order ) ).
 context->set_data( name  = `POSTING_DATE`
-                   value = NEW d( cl_abap_context_info=>get_system_date( ) ) ).
+                   value = REF #( posting_date ) ).
 context->set_data( name  = `RETRY_COUNT`
                    value = NEW i( 3 ) ).
 ```
@@ -282,6 +282,8 @@ ENDCLASS.
 
 Assign the class to a point or gate with activation status `C` in the Fiori app. Because the clock is injected, the toggle can be tested for every day of the week without waiting for one.
 
+The clock returns the date in the time zone of the user, in a background job that of the job user. `CL_ABAP_CONTEXT_INFO=>GET_SYSTEM_DATE` returns the UTC date, which shortly after midnight in Athens is still the day before.
+
 # When a Handler Fails
 
 The host gets one `E` message per failure, with the message class, number and variables of the original exception. An exception without a T100 text arrives as `ZAPG 013`, which names the handler, the exception class and its text.
@@ -323,7 +325,7 @@ An injected configuration always wins, even when it is empty on purpose — a te
 
 * Install via [abapGit](http://abapgit.org).
 * ABAP Cloud / Clean Core compatibility. Passed SCI check variants S4HANA_READINESS_2023 and ABAP_CLOUD_READINESS; ATC variant `ABAP_CLOUD_DEVELOPMENT_DEFAULT` with zero priority-1/2 findings.
-* **111 ABAP Unit tests** across 12 test includes and one global test class: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the table buffering, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested objects are the two boundary adapters `ZCL_APG_AUTHORIZATION` and `ZCL_APG_SYSTEM_CLOCK`, which exist so that everything else can be doubled.
+* **112 ABAP Unit tests** across 13 test includes and one global test class: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the clock, the table buffering, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested object is the boundary adapter `ZCL_APG_AUTHORIZATION`, which exists so that everything else can be doubled.
 * [abaplint](https://github.com/apps/abaplint) runs in GitHub Actions on every push and pull request; the documented rule exceptions live in `abaplint.json`, each with a comment saying why it is there.
 * ABAP Doc on every public declaration; all messages are T100-based (message class `ZAPG`, 000-014) — no hardcoded texts.
 

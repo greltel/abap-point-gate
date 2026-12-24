@@ -25,8 +25,8 @@ Standard ABAP will not be merged.
   context is read through `ZIF_APG_CLOCK` and its siblings, never inline.
 - **ABAP Doc (`"!`) on every public declaration.** Comments say *why*, never *what*.
 - **A unit test for every behaviour you add or change.** New global classes ship with a
-  test include. The two exceptions are the boundary adapters `ZCL_APG_AUTHORIZATION` and
-  `ZCL_APG_SYSTEM_CLOCK`, which exist precisely so that everything else can be doubled.
+  test include. The one exception is the boundary adapter `ZCL_APG_AUTHORIZATION`, which
+  exists precisely so that everything else can be doubled.
 - **No exceptions out of RAP handlers.** Report through `failed` / `reported`; draft
   validations write `%state_area` messages.
 
