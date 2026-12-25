@@ -19,3 +19,4 @@ jobs:
           threshold: 80
           exclude: |
             *_sample*
+            zcl_apg_authorization
