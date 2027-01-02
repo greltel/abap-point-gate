@@ -3,7 +3,7 @@ strict ( 2 );
 with draft;
 
 define behavior for ZR_APG_Point alias Point
-persistent table zapg_point
+persistent table zapg_point ##UNMAPPED_FIELD
 draft table zapg_point_d
 lock master total etag LastChangedAt
 authorization master ( global, instance )
@@ -33,7 +33,7 @@ etag master LocalLastChangedAt
     field Active affects field ActivationClass;
   }
 
-  field ( readonly ) CreatedAt, CreatedBy, LastChangedAt, LastChangedBy, LocalLastChangedAt;
+  field ( readonly ) ActiveCriticality, CreatedAt, CreatedBy, LastChangedAt, LastChangedBy, LocalLastChangedAt;
   field ( mandatory : create, readonly : update ) PointId;
 
   mapping for zapg_point
@@ -56,7 +56,7 @@ etag master LocalLastChangedAt
 }
 
 define behavior for ZR_APG_GateHandle alias Gate
-persistent table zapg_gate_handle
+persistent table zapg_gate_handle ##UNMAPPED_FIELD
 draft table zapg_gate_h_d
 lock dependent by _Point
 authorization dependent by _Point
@@ -75,7 +75,7 @@ etag master LocalLastChangedAt
     field Active affects field ActivationClass;
   }
 
-  field ( readonly ) PointId, CreatedAt, CreatedBy, LastChangedAt, LastChangedBy, LocalLastChangedAt;
+  field ( readonly ) PointId, ActiveCriticality, CreatedAt, CreatedBy, LastChangedAt, LastChangedBy, LocalLastChangedAt;
   field ( mandatory : create ) HandlerClass;
   field ( mandatory : create, readonly : update ) SeqNo;
 

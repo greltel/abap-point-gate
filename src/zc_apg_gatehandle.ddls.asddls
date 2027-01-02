@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #CHECK
+@AccessControl.authorizationCheck: #MANDATORY
 @EndUserText.label: 'Maintain Handlers - Projection'
 @Metadata.allowExtensions: true
 define view entity ZC_APG_GateHandle
