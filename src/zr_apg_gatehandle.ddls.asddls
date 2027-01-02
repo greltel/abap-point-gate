@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #CHECK
+@AccessControl.authorizationCheck: #MANDATORY
 @EndUserText.label: 'Gate Handlers'
 @Search.searchable: true
 define view entity ZR_APG_GateHandle

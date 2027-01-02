@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #CHECK
+@AccessControl.authorizationCheck: #MANDATORY
 @EndUserText.label: 'Maintain Point - Projection'
 @Metadata.allowExtensions: true
 define root view entity ZC_APG_Point

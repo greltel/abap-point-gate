@@ -55,8 +55,8 @@ CLASS zcl_apg_active_vh IMPLEMENTATION.
             DELETE values WHERE activationstatus NOT IN filter-range.
           ENDIF.
         ENDLOOP.
-      CATCH cx_rap_query_filter_no_range.
-        " Non-range filters are not applicable to this fixed value set
+      " intentional: other filters are not applicable to this fixed value set
+      CATCH cx_rap_query_filter_no_range ##NO_HANDLER.
     ENDTRY.
 
     IF io_request->is_total_numb_of_rec_requested( ).

@@ -5,8 +5,8 @@
 INTERFACE zif_apg_class_inspector
   PUBLIC.
 
-  "! Interfaces a configured class has to implement
   CONSTANTS:
+    "! Interfaces a configured class has to implement
     BEGIN OF interface,
       handler TYPE abap_classname VALUE 'ZIF_APG_HANDLER',
       toggle  TYPE abap_classname VALUE 'ZIF_APG_ACTIVATION_TOGGLE',
