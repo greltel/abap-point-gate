@@ -230,6 +230,11 @@ CLASS zcl_apg_injector IMPLEMENTATION.
   METHOD check_usable.
     DATA(inspector) = class_inspector( ).
 
+    IF inspector->is_unreleased( classname ) = abap_true.
+      RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>class_not_released
+                                         class_name = |{ classname }| ).
+    ENDIF.
+
     IF inspector->is_class( classname ) = abap_false.
       RAISE EXCEPTION NEW zcx_apg_error( textid     = zcx_apg_error=>class_not_found
                                          class_name = |{ classname }| ).

@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ZCL_APG_INJECTOR=>INJECT_LOGGER` and `GET_LOGGER`.
 - `ZCX_APG_ERROR=>HANDLER_FAILED` with the attributes `POINT_ID` and `SEQNO`; `SEQNO` and
   `HANDLER_CLASS` in `ZCL_APG_FACTORY=>TY_ACTIVE_HANDLER`.
-- Messages `ZAPG 012` to `014`.
-- 32 unit tests, among them the first tests of the RAP authorization handlers and of the
+- Messages `ZAPG 012` to `015`.
+- `ZIF_APG_CLASS_INSPECTOR~IS_UNRELEASED`, optional for implementing classes.
+- 41 unit tests, among them the first tests of the RAP authorization handlers and of the
   clock.
 
 ### Fixed
@@ -37,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   getters dumped on a structure, a table or a reference. All raise `ZCX_APG_ERROR` 005.
 - `ZCL_APG_CLASS_INSPECTOR` treats a class with a syntax error as unusable instead of
   passing on `CX_SY_RTTI_SYNTAX_ERROR`.
+- A handler or toggle class that ABAP Cloud does not let the framework use is reported as
+  `ZAPG 015`, at runtime and in the app. The README explains where such classes have to live.
 - Validation messages of a gate carry the `%path` to their point.
 - `ZIF_APG_CLOCK~TODAY` returned the UTC date, which shortly after midnight in Athens is
   still the day before. It returns the date in the time zone of the user.

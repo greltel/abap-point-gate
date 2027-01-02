@@ -71,6 +71,19 @@ CLASS ltd_class_inspector IMPLEMENTATION.
 ENDCLASS.
 
 
+"! Knows every class name, but no class behind it is released.
+CLASS ltd_unreleased DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zif_apg_class_inspector PARTIALLY IMPLEMENTED.
+ENDCLASS.
+
+CLASS ltd_unreleased IMPLEMENTATION.
+  METHOD zif_apg_class_inspector~is_unreleased.
+    result = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS ltd_logger DEFINITION FINAL FOR TESTING.
   PUBLIC SECTION.
     INTERFACES zif_apg_logger.
@@ -103,6 +116,7 @@ CLASS ltc_injector DEFINITION
     METHODS given_broken_handler_then_err FOR TESTING.
     METHODS given_broken_toggle_then_err  FOR TESTING.
     METHODS given_clear_then_appl_log     FOR TESTING.
+    METHODS given_unreleased_then_raises  FOR TESTING.
 ENDCLASS.
 
 
@@ -275,6 +289,22 @@ CLASS ltc_injector IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true(
         act = xsdbool( zcl_apg_injector=>get_logger( ) IS INSTANCE OF zcl_apg_application_log )
         msg = `Without an injected logger failures must go to the Application Log` ).
+  ENDMETHOD.
+
+  METHOD given_unreleased_then_raises.
+    " ARRANGE
+    zcl_apg_injector=>inject_class_inspector( NEW ltd_unreleased( ) ).
+
+    TRY.
+        " ACT
+        zcl_apg_injector=>get_handler( 'ZCL_SOME_HANDLER' ).
+        cl_abap_unit_assert=>fail( `A class that is not released must raise zcx_apg_error` ).
+      CATCH zcx_apg_error INTO DATA(error).
+        " ASSERT
+        cl_abap_unit_assert=>assert_equals( act = error->if_t100_message~t100key
+                                            exp = zcx_apg_error=>class_not_released
+                                            msg = `The class exists, so the missing release must be named` ).
+    ENDTRY.
   ENDMETHOD.
 
 ENDCLASS.

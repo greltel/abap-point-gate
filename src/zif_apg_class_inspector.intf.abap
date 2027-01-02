@@ -12,11 +12,21 @@ INTERFACE zif_apg_class_inspector
       toggle  TYPE abap_classname VALUE 'ZIF_APG_ACTIVATION_TOGGLE',
     END OF interface.
 
-  "! Returns abap_true when the name refers to an existing global class.
-  "! An interface or an unknown name yields abap_false.
+  "! Returns abap_true when the name refers to a global class the framework can
+  "! use. An interface, an unknown name, a class with a syntax error and a class
+  "! that is not released for ABAP Cloud yield abap_false.
   "! @parameter classname | Name to look up
-  "! @parameter result    | abap_true when the name is a class
+  "! @parameter result    | abap_true when the name is a usable class
   METHODS is_class
+    IMPORTING classname     TYPE clike
+    RETURNING VALUE(result) TYPE abap_bool.
+
+  "! Returns abap_true when the name exists, but ABAP Cloud denies the framework
+  "! access to it. That happens to a class in another software component that is
+  "! not released. Optional for implementing classes, the default is abap_false.
+  "! @parameter classname | Name to look up
+  "! @parameter result    | abap_true when only the missing release is the problem
+  METHODS is_unreleased DEFAULT IGNORE
     IMPORTING classname     TYPE clike
     RETURNING VALUE(result) TYPE abap_bool.
 

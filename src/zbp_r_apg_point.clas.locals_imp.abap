@@ -46,6 +46,12 @@ CLASS lcl_activation_check IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    IF class_inspector->is_unreleased( activation_class ) = abap_true.
+      result = VALUE #( ( textid     = zcm_apg_point=>class_not_released
+                          class_name = |{ activation_class }| ) ).
+      RETURN.
+    ENDIF.
+
     IF class_inspector->is_class( activation_class ) = abap_false.
       result = VALUE #( ( textid     = zcm_apg_point=>class_not_found
                           class_name = |{ activation_class }| ) ).
@@ -149,6 +155,9 @@ CLASS lhc_gate IMPLEMENTATION.
 
       IF gate-handlerclass IS INITIAL.
         finding-textid = zcm_apg_point=>handler_class_required.
+      ELSEIF class_inspector->is_unreleased( gate-handlerclass ) = abap_true.
+        finding = VALUE #( textid     = zcm_apg_point=>class_not_released
+                           class_name = |{ gate-handlerclass }| ).
       ELSEIF class_inspector->is_class( gate-handlerclass ) = abap_false.
         finding = VALUE #( textid     = zcm_apg_point=>class_not_found
                            class_name = |{ gate-handlerclass }| ).
