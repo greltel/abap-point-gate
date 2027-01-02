@@ -13,8 +13,8 @@ CLASS zcm_apg_point DEFINITION
     INTERFACES if_t100_dyn_msg.
     INTERFACES if_t100_message.
 
-    "! Class &1 does not exist
     CONSTANTS:
+      "! Class &1 does not exist
       BEGIN OF class_not_found,
         msgid TYPE symsgid VALUE 'ZAPG',
         msgno TYPE symsgno VALUE '001',
@@ -24,8 +24,8 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF class_not_found.
 
-    "! Class &1 does not implement interface &2
     CONSTANTS:
+      "! Class &1 does not implement interface &2
       BEGIN OF interface_not_implemented,
         msgid TYPE symsgid VALUE 'ZAPG',
         msgno TYPE symsgno VALUE '002',
@@ -35,8 +35,8 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF interface_not_implemented.
 
-    "! Activation class is required when activation status is Custom
     CONSTANTS:
+      "! Activation class is required when activation status is Custom
       BEGIN OF activation_class_required,
         msgid TYPE symsgid VALUE 'ZAPG',
         msgno TYPE symsgno VALUE '006',
@@ -46,8 +46,8 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF activation_class_required.
 
-    "! Activation class &1 is only allowed with activation status Custom
     CONSTANTS:
+      "! Activation class &1 is only allowed with activation status Custom
       BEGIN OF activation_class_not_allowed,
         msgid TYPE symsgid VALUE 'ZAPG',
         msgno TYPE symsgno VALUE '007',
@@ -57,8 +57,8 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF activation_class_not_allowed.
 
-    "! Handler class is required
     CONSTANTS:
+      "! Handler class is required
       BEGIN OF handler_class_required,
         msgid TYPE symsgid VALUE 'ZAPG',
         msgno TYPE symsgno VALUE '009',

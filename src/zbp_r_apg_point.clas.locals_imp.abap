@@ -14,10 +14,9 @@ CLASS lcl_activation_check DEFINITION FINAL CREATE PUBLIC.
       IMPORTING class_inspector TYPE REF TO zif_apg_class_inspector.
 
     "! Returns the findings for the given field pair (empty = valid).
-    "!
-    "! @parameter active |
-    "! @parameter activation_class |
-    "! @parameter result |
+    "! @parameter active           | Activation status of the point or gate
+    "! @parameter activation_class | Class that decides when the status is Custom
+    "! @parameter result           | One finding per violated rule
     METHODS check
       IMPORTING active           TYPE zapg_active
                 activation_class TYPE zapg_activation_class
@@ -65,26 +64,22 @@ ENDCLASS.
 CLASS lcl_point_factory DEFINITION FINAL CREATE PRIVATE.
   PUBLIC SECTION.
     "! Returns the authorization adapter, or the injected double.
-    "!
-    "! @parameter result |
+    "! @parameter result | Authorization checks to use
     CLASS-METHODS authorization
       RETURNING VALUE(result) TYPE REF TO zif_apg_authorization.
 
     "! Returns the class inspector, or the injected double.
-    "!
-    "! @parameter result |
+    "! @parameter result | Class inspector to use
     CLASS-METHODS class_inspector
       RETURNING VALUE(result) TYPE REF TO zif_apg_class_inspector.
 
     "! Test hook - pass an unbound reference to restore the production default.
-    "!
-    "! @parameter authorization |
+    "! @parameter authorization | Double that replaces the authorization adapter
     CLASS-METHODS inject_authorization
       IMPORTING !authorization TYPE REF TO zif_apg_authorization.
 
     "! Test hook - pass an unbound reference to restore the production default.
-    "!
-    "! @parameter class_inspector |
+    "! @parameter class_inspector | Double that replaces the class inspector
     CLASS-METHODS inject_class_inspector
       IMPORTING class_inspector TYPE REF TO zif_apg_class_inspector.
 

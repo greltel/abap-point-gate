@@ -8,8 +8,8 @@ INTERFACE zif_apg_authorization
   "! Activity code of authorization object ZAPG_POINT (field ACTVT)
   TYPES ty_activity TYPE c LENGTH 2.
 
-  "! Activities the configuration business object distinguishes
   CONSTANTS:
+    "! Activities the configuration business object distinguishes
     BEGIN OF activity,
       create  TYPE ty_activity VALUE '01',
       change  TYPE ty_activity VALUE '02',
