@@ -325,7 +325,7 @@ An injected configuration always wins, even when it is empty on purpose — a te
 
 * Install via [abapGit](http://abapgit.org).
 * ABAP Cloud / Clean Core compatibility. Passed SCI check variants S4HANA_READINESS_2023 and ABAP_CLOUD_READINESS; ATC variant `ABAP_CLOUD_DEVELOPMENT_DEFAULT` with zero priority-1/2 findings.
-* **112 ABAP Unit tests** across 13 test includes and one global test class: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the clock, the table buffering, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested object is the boundary adapter `ZCL_APG_AUTHORIZATION`, which exists so that everything else can be doubled.
+* **110 ABAP Unit tests** across 13 test includes: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the clock, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested object is the boundary adapter `ZCL_APG_AUTHORIZATION`, which exists so that everything else can be doubled.
 * [abaplint](https://github.com/apps/abaplint) runs in GitHub Actions on every push and pull request; the documented rule exceptions live in `abaplint.json`, each with a comment saying why it is there.
 * ABAP Doc on every public declaration; all messages are T100-based (message class `ZAPG`, 000-014) — no hardcoded texts.
 
