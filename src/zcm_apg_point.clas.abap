@@ -79,6 +79,17 @@ CLASS zcm_apg_point DEFINITION
         attr4 TYPE scx_attrname VALUE '',
       END OF create_not_authorized.
 
+    CONSTANTS:
+      "! Class &1 is not released for ABAP Cloud
+      BEGIN OF class_not_released,
+        msgid TYPE symsgid VALUE 'ZAPG',
+        msgno TYPE symsgno VALUE '015',
+        attr1 TYPE scx_attrname VALUE 'CLASS_NAME',
+        attr2 TYPE scx_attrname VALUE '',
+        attr3 TYPE scx_attrname VALUE '',
+        attr4 TYPE scx_attrname VALUE '',
+      END OF class_not_released.
+
     "! Name of the class the message refers to
     DATA class_name     TYPE string READ-ONLY.
     "! Name of the interface the class is expected to implement

@@ -98,6 +98,12 @@
      <MSGNR>014</MSGNR>
      <TEXT>No authorization to create point &amp;1</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZAPG</ARBGB>
+     <MSGNR>015</MSGNR>
+     <TEXT>Class &amp;1 is not released for ABAP Cloud</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

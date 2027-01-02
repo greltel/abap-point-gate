@@ -5,21 +5,28 @@ CLASS ltd_class_inspector DEFINITION FINAL FOR TESTING.
 
     METHODS constructor
       IMPORTING class_exists         TYPE abap_bool DEFAULT abap_true
-                implements_interface TYPE abap_bool DEFAULT abap_true.
+                implements_interface TYPE abap_bool DEFAULT abap_true
+                unreleased           TYPE abap_bool DEFAULT abap_false.
 
   PRIVATE SECTION.
     DATA class_exists         TYPE abap_bool.
     DATA implements_interface TYPE abap_bool.
+    DATA unreleased           TYPE abap_bool.
 ENDCLASS.
 
 CLASS ltd_class_inspector IMPLEMENTATION.
   METHOD constructor.
     me->class_exists         = class_exists.
     me->implements_interface = implements_interface.
+    me->unreleased           = unreleased.
   ENDMETHOD.
 
   METHOD zif_apg_class_inspector~is_class.
     result = class_exists.
+  ENDMETHOD.
+
+  METHOD zif_apg_class_inspector~is_unreleased.
+    result = unreleased.
   ENDMETHOD.
 
   METHOD zif_apg_class_inspector~implements.
@@ -67,6 +74,7 @@ CLASS ltc_activation_check DEFINITION
                 activation_class     TYPE zapg_activation_class
                 class_exists         TYPE abap_bool DEFAULT abap_true
                 implements_interface TYPE abap_bool DEFAULT abap_true
+                unreleased           TYPE abap_bool DEFAULT abap_false
       RETURNING VALUE(result)        TYPE lcl_activation_check=>tt_findings.
 
     "! Returns the T100 key of the first finding, or an initial key when valid.
@@ -75,6 +83,7 @@ CLASS ltc_activation_check DEFINITION
                 activation_class     TYPE zapg_activation_class
                 class_exists         TYPE abap_bool DEFAULT abap_true
                 implements_interface TYPE abap_bool DEFAULT abap_true
+                unreleased           TYPE abap_bool DEFAULT abap_false
       RETURNING VALUE(result)        LIKE if_t100_message=>t100key.
 
     METHODS given_x_no_class_then_ok      FOR TESTING.
@@ -82,6 +91,7 @@ CLASS ltc_activation_check DEFINITION
     METHODS given_c_no_class_then_req     FOR TESTING.
     METHODS given_c_unknown_then_missing  FOR TESTING.
     METHODS given_c_wrong_class_then_intf FOR TESTING.
+    METHODS given_c_unreleased_then_named FOR TESTING.
     METHODS given_c_valid_then_ok         FOR TESTING.
 ENDCLASS.
 
@@ -91,7 +101,8 @@ CLASS ltc_activation_check IMPLEMENTATION.
   METHOD check.
     DATA(cut) = NEW lcl_activation_check( NEW ltd_class_inspector(
                                               class_exists         = class_exists
-                                              implements_interface = implements_interface ) ).
+                                              implements_interface = implements_interface
+                                              unreleased           = unreleased ) ).
     result = cut->check( active           = active
                          activation_class = activation_class ).
   ENDMETHOD.
@@ -100,7 +111,8 @@ CLASS ltc_activation_check IMPLEMENTATION.
     DATA(findings) = check( active               = active
                             activation_class     = activation_class
                             class_exists         = class_exists
-                            implements_interface = implements_interface ).
+                            implements_interface = implements_interface
+                            unreleased           = unreleased ).
     result = VALUE #( findings[ 1 ]-textid OPTIONAL ).
   ENDMETHOD.
 
@@ -143,6 +155,16 @@ CLASS ltc_activation_check IMPLEMENTATION.
                             implements_interface = abap_false )
         exp = zcm_apg_point=>interface_not_implemented
         msg = `An activation class that is not a toggle must be rejected` ).
+  ENDMETHOD.
+
+  METHOD given_c_unreleased_then_named.
+    cl_abap_unit_assert=>assert_equals(
+        act = first_textid( active           = zcl_apg_factory=>activation_status-custom_toggle
+                            activation_class = some_class
+                            class_exists     = abap_false
+                            unreleased       = abap_true )
+        exp = zcm_apg_point=>class_not_released
+        msg = `The activation class exists, so the missing release must be named` ).
   ENDMETHOD.
 
   METHOD given_c_valid_then_ok.
@@ -259,10 +281,12 @@ CLASS ltc_gate_validations DEFINITION
     "! Runs the validation - the outcome lands in failed / reported.
     METHODS when_validated
       IMPORTING class_exists         TYPE abap_bool DEFAULT abap_true
-                implements_interface TYPE abap_bool DEFAULT abap_true.
+                implements_interface TYPE abap_bool DEFAULT abap_true
+                unreleased           TYPE abap_bool DEFAULT abap_false.
 
     METHODS given_no_handler_then_fails  FOR TESTING RAISING cx_static_check.
     METHODS given_unknown_then_fails     FOR TESTING RAISING cx_static_check.
+    METHODS given_unreleased_then_fails  FOR TESTING RAISING cx_static_check.
     METHODS given_non_handler_then_fails FOR TESTING RAISING cx_static_check.
     METHODS given_valid_then_passes      FOR TESTING RAISING cx_static_check.
     METHODS given_failure_marks_element  FOR TESTING RAISING cx_static_check.
@@ -314,7 +338,8 @@ CLASS ltc_gate_validations IMPLEMENTATION.
   METHOD when_validated.
     lcl_point_factory=>inject_class_inspector( NEW ltd_class_inspector(
                                                    class_exists         = class_exists
-                                                   implements_interface = implements_interface ) ).
+                                                   implements_interface = implements_interface
+                                                   unreleased           = unreleased ) ).
 
     cut->validatehandlerclass(
         EXPORTING keys     = VALUE #( ( %is_draft = if_abap_behv=>mk-off
@@ -355,6 +380,22 @@ CLASS ltc_gate_validations IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = message->if_t100_message~t100key
                                         exp = zcm_apg_point=>class_not_found
                                         msg = `A handler class that does not exist must report class_not_found` ).
+  ENDMETHOD.
+
+  METHOD given_unreleased_then_fails.
+    " ARRANGE
+    given_gate( ).
+
+    " ACT
+    when_validated( class_exists = abap_false
+                    unreleased   = abap_true ).
+
+    " ASSERT
+    " entry 1 only resets the state area, the message follows it
+    DATA(message) = CAST zcm_apg_point( reported-gate[ 2 ]-%msg ).
+    cl_abap_unit_assert=>assert_equals( act = message->if_t100_message~t100key
+                                        exp = zcm_apg_point=>class_not_released
+                                        msg = `The handler class exists, so the missing release must be named` ).
   ENDMETHOD.
 
   METHOD given_non_handler_then_fails.

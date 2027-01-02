@@ -125,8 +125,8 @@ ABAP Point Gate supports a sophisticated activation model (domain `ZAPG_ACTIVE`)
 
 The Fiori app (service binding `ZUI_APG_POINT_V4_O4`, OData V4) maintains points and their handler chains with draft handling and optimistic locking. The following rules are enforced on save, as state messages that stay visible while the draft is being edited:
 
-* The handler class must exist and implement `ZIF_APG_HANDLER` (messages 001/002/009).
-* An activation class is required when the status is *Custom* (006), forbidden otherwise (007), and must implement `ZIF_APG_ACTIVATION_TOGGLE` (001/002).
+* The handler class must exist, be accessible to the framework and implement `ZIF_APG_HANDLER` (messages 001/002/009/015). See [Where Handlers Live](#where-handlers-live).
+* An activation class is required when the status is *Custom* (006), forbidden otherwise (007), and must implement `ZIF_APG_ACTIVATION_TOGGLE` (001/002/015).
 * All value helps for statuses, point types, programs, includes and classes are served from domain fixed values or released repository views, so every valid value is selectable with its proper text.
 
 # Authorization
@@ -240,6 +240,24 @@ CLASS zcl_my_enrichment IMPLEMENTATION.
 ENDCLASS.
 ```
 
+#### Where Handlers Live
+
+The framework is written in ABAP for Cloud Development, and ABAP Cloud does not let it use a class of another software component that is not released. Create handler and toggle classes
+
+* in the **same software component** as ABAP Point Gate, and
+* with the language version **ABAP for Cloud Development**.
+
+Anywhere else, one of these two things happens:
+
+| Class in another software component | Result |
+|---|---|
+| Standard ABAP | It activates, but the framework refuses it: `ZAPG 015`, "Class ... is not released for ABAP Cloud" |
+| ABAP for Cloud Development | It does not activate: "The use of Interface ZIF_APG_HANDLER is not permitted" |
+
+If a handler has to stay in another software component, releasing it, and the interfaces it uses, with a C1 contract is the mechanism ABAP Cloud provides. This project ships no such releases and has not tested that setup.
+
+The restriction does not affect a host in Standard ABAP that only calls `ZCL_APG_EXECUTION`.
+
 ### 5. Implement an Activation Toggle
 
 ```abap
@@ -325,7 +343,7 @@ An injected configuration always wins, even when it is empty on purpose — a te
 
 * Install via [abapGit](http://abapgit.org).
 * ABAP Cloud / Clean Core compatibility. Passed SCI check variants S4HANA_READINESS_2023 and ABAP_CLOUD_READINESS; ATC variant `ABAP_CLOUD_DEVELOPMENT_DEFAULT` with zero priority-1/2 findings.
-* **110 ABAP Unit tests** across 13 test includes: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the clock, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested object is the boundary adapter `ZCL_APG_AUTHORIZATION`, which exists so that everything else can be doubled.
+* **119 ABAP Unit tests** across 13 test includes: core classes, the factory database path via `CL_OSQL_TEST_ENVIRONMENT`, the application log, the clock, the value-help query classes, the toggle error paths, and the RAP validations and authorizations via `CL_CDS_TEST_ENVIRONMENT`. The only untested object is the boundary adapter `ZCL_APG_AUTHORIZATION`, which exists so that everything else can be doubled.
 * [abaplint](https://github.com/apps/abaplint) runs in GitHub Actions on every push and pull request; the documented rule exceptions live in `abaplint.json`, each with a comment saying why it is there.
 * ABAP Doc on every public declaration; all messages are T100-based (message class `ZAPG`, 000-014) — no hardcoded texts.
 
